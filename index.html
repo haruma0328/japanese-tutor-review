@@ -7,8 +7,11 @@
 <title>日本語復習サポート（公開サンプル）</title>
 <style>
   * { box-sizing: border-box; }
+  :root { --font-scale: 1; }
+  body.font-large { --font-scale: 1.18; }
+  body.font-xlarge { --font-scale: 1.36; }
   body {
-    margin: 0; font-size: 20px; line-height: 1.6; color: #1a1a1a;
+    margin: 0; font-size: calc(20px * var(--font-scale)); line-height: 1.6; color: #1a1a1a;
     background: #fdf8f0; font-family: "Hiragino Sans", "Noto Sans JP", "Microsoft JhengHei", sans-serif;
   }
   header { padding: 16px; background: #2e6f5e; color: #fff; }
@@ -19,20 +22,20 @@
   nav.tabs { display: flex; gap: 8px; margin-bottom: 16px; }
   nav.tabs button { flex: 1; }
   button {
-    font-size: 20px; min-height: 56px; padding: 10px 16px; border-radius: 12px;
+    font-size: calc(20px * var(--font-scale)); min-height: 56px; padding: 10px 16px; border-radius: 12px;
     border: 2px solid #2e6f5e; background: #fff; color: #1a1a1a; cursor: pointer;
   }
   button.active { background: #2e6f5e; color: #fff; font-weight: bold; }
   button.primary { background: #2e6f5e; color: #fff; font-weight: bold; }
   button.danger { border-color: #b3261e; color: #b3261e; }
-  button.small { min-height: 56px; font-size: 18px; padding: 8px 12px; }
+  button.small { min-height: 56px; font-size: calc(18px * var(--font-scale)); padding: 8px 12px; }
   button:disabled { opacity: .55; cursor: default; }
   .options button:disabled { opacity: .92; color: #1a1a1a; }
   button.correct { background: #cdeeda; border-color: #1d7a3a; }
   button.wrong { background: #fbd9d9; border-color: #b3261e; }
   .note {
     background: #fff3d6; border: 2px solid #d9a441; border-radius: 12px;
-    padding: 12px 16px; margin-bottom: 16px; font-size: 18px;
+    padding: 12px 16px; margin-bottom: 16px; font-size: calc(18px * var(--font-scale));
   }
   .pack-bar {
     display: flex; gap: 10px; align-items: center; margin-bottom: 16px;
@@ -43,12 +46,12 @@
     display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
     margin: -6px 0 16px;
   }
-  .review-status { flex: 1 1 55%; font-size: 21px; font-weight: bold; }
+  .review-status { flex: 1 1 55%; font-size: calc(21px * var(--font-scale)); font-weight: bold; }
   .review-status.done { color: #1d7a3a; }
   .review-status.todo { color: #555; }
   .review-bar button { flex: 1 1 35%; }
   select, input[type="text"], textarea {
-    font-size: 20px; min-height: 56px; padding: 10px 12px; border-radius: 10px;
+    font-size: calc(20px * var(--font-scale)); min-height: 56px; padding: 10px 12px; border-radius: 10px;
     border: 2px solid #999; width: 100%; background: #fff; color: #1a1a1a;
     font-family: inherit;
   }
@@ -57,26 +60,26 @@
     background: #fff; border: 2px solid #ddd; border-radius: 14px;
     padding: 14px 16px; margin-bottom: 12px;
   }
-  .word-card .word { font-size: 30px; font-weight: bold; }
-  .word-card .reading { color: #2e6f5e; font-size: 22px; margin-left: 10px; }
-  .word-card .meaning { font-size: 22px; }
-  .word-card .example { font-size: 22px; margin-top: 6px; }
-  .word-card .example-zh { color: #555; font-size: 18px; }
+  .word-card .word { font-size: calc(30px * var(--font-scale)); font-weight: bold; }
+  .word-card .reading { color: #2e6f5e; font-size: calc(22px * var(--font-scale)); margin-left: 10px; }
+  .word-card .meaning { font-size: calc(22px * var(--font-scale)); }
+  .word-card .example { font-size: calc(22px * var(--font-scale)); margin-top: 6px; }
+  .word-card .example-zh { color: #555; font-size: calc(18px * var(--font-scale)); }
   ruby rt { font-size: .62em; color: #2e6f5e; }
   .practice-word { text-align: center; padding: 24px 8px; }
-  .practice-word .big { font-size: 64px; font-weight: bold; line-height: 1.3; word-break: break-all; }
-  .practice-word .reveal { font-size: 30px; margin-top: 14px; min-height: 44px; }
-  .practice-word .reveal .zh { color: #555; font-size: 22px; display: block; }
+  .practice-word .big { font-size: calc(64px * var(--font-scale)); font-weight: bold; line-height: 1.3; word-break: break-all; }
+  .practice-word .reveal { font-size: calc(30px * var(--font-scale)); margin-top: 14px; min-height: 44px; }
+  .practice-word .reveal .zh { color: #555; font-size: calc(22px * var(--font-scale)); display: block; }
   .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
   .btn-row button { flex: 1 1 40%; }
-  .progress { text-align: center; color: #444; font-size: 18px; margin-top: 12px; }
-  .question { font-size: 28px; font-weight: bold; margin: 8px 0 16px; word-break: break-all; }
+  .progress { text-align: center; color: #444; font-size: calc(18px * var(--font-scale)); margin-top: 12px; }
+  .question { font-size: calc(28px * var(--font-scale)); font-weight: bold; margin: 8px 0 16px; word-break: break-all; }
   .options { display: grid; gap: 10px; }
-  .options button { text-align: left; font-size: 24px; }
-  .feedback { margin-top: 16px; font-size: 21px; min-height: 34px; }
+  .options button { text-align: left; font-size: calc(24px * var(--font-scale)); }
+  .feedback { margin-top: 16px; font-size: calc(21px * var(--font-scale)); min-height: 34px; }
   .feedback .ok { color: #1d7a3a; font-weight: bold; }
   .feedback .ng { color: #b3261e; font-weight: bold; }
-  .score { font-size: 34px; font-weight: bold; text-align: center; margin: 16px 0; }
+  .score { font-size: calc(34px * var(--font-scale)); font-weight: bold; text-align: center; margin: 16px 0; }
   .hidden { display: none !important; }
   body.student-mode .teacher-only { display: none !important; }
   .teacher-box {
@@ -97,19 +100,30 @@
   }
   .edit-row .edit-word { flex: 1 1 55%; font-size: 22px; word-break: break-all; }
   .edit-row .edit-word .reading { color: #2e6f5e; font-size: 18px; margin-left: 8px; }
+  .settings-bar {
+    background: #fff; border: 2px solid #2e6f5e; border-radius: 12px;
+    padding: 10px 12px; margin-bottom: 16px;
+  }
+  .settings-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .settings-row + .settings-row { margin-top: 10px; }
+  .settings-label { font-weight: bold; flex: 1 1 100%; }
+  .settings-row button { flex: 1 1 28%; }
+  .speech-note { color: #b3261e; font-weight: bold; margin: 10px 0 0; }
+  .speak-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .speak-row button { flex: 1 1 40%; }
   #print-area { display: none; }
   @media (max-width: 480px) {
-    body { font-size: 19px; }
+    body { font-size: calc(19px * var(--font-scale)); }
     main { padding: 12px; }
     nav.tabs { gap: 5px; }
     nav.tabs button { font-size: 16px; padding: 10px 2px; }
-    .practice-word .big { font-size: 52px; }
-    .question { font-size: 25px; }
+    .practice-word .big { font-size: calc(52px * var(--font-scale)); }
+    .question { font-size: calc(25px * var(--font-scale)); }
     .pack-bar { flex-wrap: wrap; }
   }
   @media print {
     @page { size: A4; margin: 12mm; }
-    body { background: #fff; font-size: 16pt; }
+    body { background: #fff; font-size: 16pt; --font-scale: 1; }
     header, main { display: none !important; }
     #print-area { display: block; color: #000; }
     #print-area h1 { font-size: 20pt; }
@@ -143,6 +157,21 @@
     <button type="button" id="reviewToggleBtn">復習済みにする</button>
   </div>
 
+  <div class="settings-bar" aria-label="表示と音声の設定">
+    <div class="settings-row">
+      <span class="settings-label">文字の大きさ</span>
+      <button type="button" data-font-size="normal">標準</button>
+      <button type="button" data-font-size="large">大</button>
+      <button type="button" data-font-size="xlarge">特大</button>
+    </div>
+    <div class="settings-row">
+      <span class="settings-label">音声の速さ</span>
+      <button type="button" data-speech-rate="slow">ゆっくり</button>
+      <button type="button" data-speech-rate="normal">ふつう</button>
+    </div>
+    <p class="speech-note hidden" id="speechNote"></p>
+  </div>
+
   <nav class="tabs">
     <button type="button" data-tab="words" class="active">今日の単語</button>
     <button type="button" data-tab="practice">ランダム練習</button>
@@ -168,6 +197,10 @@
     </div>
     <div class="btn-row">
       <button type="button" id="revealBtn" class="primary">読みを見る</button>
+    </div>
+    <div class="speak-row">
+      <button type="button" id="practiceSpeakWordBtn" class="speak-btn">単語を聞く</button>
+      <button type="button" id="practiceSpeakExampleBtn" class="speak-btn">例文を聞く</button>
     </div>
     <div class="btn-row">
       <button type="button" id="knownBtn">覚えた</button>
@@ -608,12 +641,37 @@ function buildQuestions(words, count, state) {
       options: makeOptions(words, item, "word", resolveConfusableIds(item, words)), answer: item.word };
   });
 }
+/* ---------- 表示・音声の設定（検証） ---------- */
+var FONT_SIZES = ["normal", "large", "xlarge"];
+var SPEECH_RATES = { slow: 0.85, normal: 1.0 };
+function normalizeFontSize(v) {
+  return FONT_SIZES.indexOf(v) !== -1 ? v : "normal";
+}
+function normalizeSpeechRate(v) {
+  return Object.prototype.hasOwnProperty.call(SPEECH_RATES, v) ? v : "slow";
+}
+function normalizeSettings(d) {
+  if (!isPlainObject(d)) return { fontSize: "normal", speechRate: "slow" };
+  return { fontSize: normalizeFontSize(d.fontSize),
+    speechRate: normalizeSpeechRate(d.speechRate) };
+}
+/* 単語だけ読むときは読み（かな）を使う。漢字の読み間違いを避けるため。 */
+function speechTextForWord(item) { return item ? item.reading : ""; }
+function speechTextForExample(item) {
+  return item && item.example ? plainText(item.example) : "";
+}
+function speechTextForAnswer(item) {
+  if (!item) return "";
+  var ex = speechTextForExample(item);
+  return ex ? item.reading + "。" + ex : item.reading;
+}
 /* LOGIC END */
 
 /* ---------- 状態（localStorage） ---------- */
 var STATE_KEY = "japaneseTutorPrototype.v1";
 var PACKS_KEY = "japaneseTutorPrototype.packs.v1";
 var MODE_KEY = "japaneseTutorPrototype.mode.v1";
+var SETTINGS_KEY = "japaneseTutorPrototype.settings.v1";
 var DEFAULT_STUDENT_MODE = true; /* 初期表示モード（公開デモ版は生徒モード） */
 function defaultPacksData() {
   return { version: 1, packs: cloneData(DEFAULT_PACKS),
@@ -667,6 +725,106 @@ function activePack() {
   }
   return packsData.packs[0];
 }
+/* ---------- 文字サイズ・音声読み上げ ---------- */
+function loadSettings() {
+  try {
+    var raw = localStorage.getItem(SETTINGS_KEY);
+    if (raw) return normalizeSettings(JSON.parse(raw));
+  } catch (e) { /* 壊れた設定・保存できない環境では初期値 */ }
+  return normalizeSettings(null);
+}
+var settings = loadSettings();
+function saveSettings() {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
+}
+function applySettings() {
+  document.body.classList.toggle("font-large", settings.fontSize === "large");
+  document.body.classList.toggle("font-xlarge", settings.fontSize === "xlarge");
+  document.querySelectorAll("[data-font-size]").forEach(function (b) {
+    var on = b.dataset.fontSize === settings.fontSize;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  document.querySelectorAll("[data-speech-rate]").forEach(function (b) {
+    var on = b.dataset.speechRate === settings.speechRate;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+document.querySelectorAll("[data-font-size]").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    settings.fontSize = normalizeFontSize(btn.dataset.fontSize);
+    saveSettings(); applySettings();
+  });
+});
+document.querySelectorAll("[data-speech-rate]").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    settings.speechRate = normalizeSpeechRate(btn.dataset.speechRate);
+    saveSettings(); applySettings();
+  });
+});
+/* speechSynthesis は端末依存。APIが無い／日本語音声が無い端末では
+   ボタンを無効化して案内を出し、他の機能はそのまま使えるようにする。
+   音声一覧は遅れて届くことがあるため、未取得の間は無効化しない。 */
+var speechApi = (typeof window !== "undefined" &&
+  "speechSynthesis" in window &&
+  typeof window.SpeechSynthesisUtterance === "function")
+  ? window.speechSynthesis : null;
+function japaneseVoice() {
+  if (!speechApi || typeof speechApi.getVoices !== "function") return null;
+  var voices = speechApi.getVoices() || [];
+  for (var i = 0; i < voices.length; i++) {
+    if (voices[i].lang && voices[i].lang.toLowerCase().indexOf("ja") === 0) {
+      return voices[i];
+    }
+  }
+  return null;
+}
+function speechState() {
+  if (!speechApi) return "unsupported";
+  var voices = (typeof speechApi.getVoices === "function")
+    ? (speechApi.getVoices() || []) : [];
+  if (voices.length && !japaneseVoice()) return "no-japanese-voice";
+  return "ok";
+}
+function updateSpeechUI() {
+  var st = speechState();
+  var note = $("speechNote");
+  if (st === "ok") {
+    note.classList.add("hidden");
+    note.textContent = "";
+  } else {
+    note.classList.remove("hidden");
+    note.textContent = st === "unsupported"
+      ? "この端末・ブラウザでは音声読み上げが使えません。"
+      : "この端末には日本語の音声がないため、読み上げは使えません。";
+  }
+  document.querySelectorAll(".speak-btn").forEach(function (b) {
+    if (b.dataset.speakAvailable === "no") { b.disabled = true; return; }
+    b.disabled = st !== "ok";
+  });
+}
+function stopSpeech() {
+  if (speechApi && typeof speechApi.cancel === "function") speechApi.cancel();
+}
+function speak(text) {
+  if (!text || speechState() !== "ok") { updateSpeechUI(); return; }
+  stopSpeech(); /* 連続タップで重ならないように */
+  var u = new window.SpeechSynthesisUtterance(text);
+  u.lang = "ja-JP";
+  u.rate = SPEECH_RATES[settings.speechRate];
+  var voice = japaneseVoice();
+  if (voice) u.voice = voice;
+  speechApi.speak(u);
+}
+if (speechApi && typeof speechApi.addEventListener === "function") {
+  speechApi.addEventListener("voiceschanged", updateSpeechUI);
+}
+function findWordById(id) {
+  var found = null;
+  activePack().words.forEach(function (w) { if (w.id === id) found = w; });
+  return found;
+}
 function esc(s) {
   return String(s).replace(/[&<>"']/g, function (c) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -677,6 +835,7 @@ function $(id) { return document.getElementById(id); }
 /* ---------- タブ・モード ---------- */
 var TAB_NAMES = ["words", "practice", "test", "teacher"];
 function showTab(name) {
+  stopSpeech();
   document.querySelectorAll("nav.tabs button").forEach(function (b) {
     b.classList.toggle("active", b.dataset.tab === name);
   });
@@ -754,10 +913,22 @@ function renderWordList() {
       '<div class="meaning">' + esc(w.meaningZh) + '</div>' +
       (w.example ? '<div class="example">' + rubyHtml(esc(w.example)) + '</div>' : "") +
       (w.exampleZh ? '<div class="example-zh">' + esc(w.exampleZh) + '</div>' : "") +
-      "</div>";
+      '<div class="speak-row">' +
+      '<button type="button" class="speak-btn" data-speak-word="' + esc(w.id) + '">単語を聞く</button>' +
+      (w.example
+        ? '<button type="button" class="speak-btn" data-speak-example="' + esc(w.id) + '">例文を聞く</button>'
+        : "") +
+      "</div></div>";
   }).join("") : '<div class="note">このパックには単語がありません。「先生設定」から追加してください。</div>';
 }
+$("wordList").addEventListener("click", function (e) {
+  var wordBtn = e.target.closest("[data-speak-word]");
+  var exBtn = e.target.closest("[data-speak-example]");
+  if (wordBtn) speak(speechTextForWord(findWordById(wordBtn.dataset.speakWord)));
+  else if (exBtn) speak(speechTextForExample(findWordById(exBtn.dataset.speakExample)));
+});
 $("packSelect").addEventListener("change", function () {
+  stopSpeech();
   packsData.activePackId = $("packSelect").value;
   persistPacks(null);
   refreshAll();
@@ -767,6 +938,7 @@ $("packSelect").addEventListener("change", function () {
 var current = null, stage = 0, practiced = 0;
 var STAGE_LABELS = ["読みを見る", "意味を見る", "例文を見る", "次の単語へ"];
 function nextPractice() {
+  stopSpeech();
   var words = activePack().words;
   current = pickWeighted(words, state, current ? current.id : null);
   stage = 0;
@@ -777,6 +949,10 @@ function nextPractice() {
   $("revealBtn").disabled = !current;
   $("knownBtn").disabled = true;
   $("stillBtn").disabled = true;
+  $("practiceSpeakWordBtn").dataset.speakAvailable = current ? "yes" : "no";
+  $("practiceSpeakExampleBtn").dataset.speakAvailable =
+    current && current.example ? "yes" : "no";
+  updateSpeechUI();
   updateProgress();
 }
 function updateProgress() {
@@ -818,6 +994,12 @@ function recordPractice(known) {
   saveState();
   nextPractice();
 }
+$("practiceSpeakWordBtn").addEventListener("click", function () {
+  speak(speechTextForWord(current));
+});
+$("practiceSpeakExampleBtn").addEventListener("click", function () {
+  speak(speechTextForExample(current));
+});
 $("knownBtn").addEventListener("click", function () { recordPractice(true); });
 $("stillBtn").addEventListener("click", function () { recordPractice(false); });
 
@@ -829,6 +1011,7 @@ function startTest() {
   renderQuestion();
 }
 function renderQuestion() {
+  stopSpeech();
   answered = false;
   if (!questions.length) {
     $("testBody").innerHTML =
@@ -872,7 +1055,13 @@ function answer(btn) {
   $("feedback").innerHTML = (ok
     ? '<span class="ok">正解です！</span> '
     : '<span class="ng">おしい！正解は「' + esc(q.answer) + "」です。</span> ") +
-    esc(q.item.word) + "（" + esc(q.item.reading) + "）＝ " + esc(q.item.meaningZh);
+    esc(q.item.word) + "（" + esc(q.item.reading) + "）＝ " + esc(q.item.meaningZh) +
+    '<div class="speak-row"><button type="button" class="speak-btn" id="answerSpeakBtn">' +
+    "正解の単語と例文を聞く</button></div>";
+  $("answerSpeakBtn").addEventListener("click", function () {
+    speak(speechTextForAnswer(q.item));
+  });
+  updateSpeechUI();
   $("nextBtn").classList.remove("hidden");
 }
 function renderResult() {
@@ -881,7 +1070,9 @@ function renderResult() {
       wrongWords.map(function (w) {
         return '<div class="word-card"><span class="word">' + esc(w.word) + "</span>" +
           '<span class="reading">' + esc(w.reading) + "</span>" +
-          '<div class="meaning">' + esc(w.meaningZh) + "</div></div>";
+          '<div class="meaning">' + esc(w.meaningZh) + "</div>" +
+          '<div class="speak-row"><button type="button" class="speak-btn" ' +
+          'data-speak-answer="' + esc(w.id) + '">単語と例文を聞く</button></div></div>';
       }).join("")
     : "<p>全問正解です。すばらしい！</p>";
   var pack = activePack();
@@ -902,7 +1093,12 @@ function renderResult() {
     });
   }
   $("retryBtn").addEventListener("click", startTest);
+  updateSpeechUI();
 }
+$("testBody").addEventListener("click", function (e) {
+  var btn = e.target.closest("[data-speak-answer]");
+  if (btn) speak(speechTextForAnswer(findWordById(btn.dataset.speakAnswer)));
+});
 
 /* ---------- 先生設定 ---------- */
 var editingWordId = null;
@@ -1140,8 +1336,10 @@ function refreshAll() {
   nextPractice();
   startTest();
 }
+applySettings();
 refreshAll();
 setMode(initialStudentMode());
+updateSpeechUI();
 </script>
 </body>
 </html>
