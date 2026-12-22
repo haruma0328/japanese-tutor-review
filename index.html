@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="日本語家庭教師の授業単語を復習テストにする学習ツールの公開サンプル。サンプル単語12語で、読み・繁体字の意味・例文穴埋めを練習できます。">
-<title>日本語復習サポート（公開サンプル・サンプル第1課）</title>
+<meta name="description" content="日本語家庭教師の授業単語を復習テストにする学習ツールの公開サンプル。サンプル単語で、読み・繁体字の意味・例文穴埋めを練習できます。進捗はこの端末の中だけに保存されます。">
+<title>日本語復習サポート（公開サンプル）</title>
 <style>
   * { box-sizing: border-box; }
   body {
@@ -24,6 +24,8 @@
   }
   button.active { background: #2e6f5e; color: #fff; font-weight: bold; }
   button.primary { background: #2e6f5e; color: #fff; font-weight: bold; }
+  button.danger { border-color: #b3261e; color: #b3261e; }
+  button.small { min-height: 56px; font-size: 18px; padding: 8px 12px; }
   button:disabled { opacity: .55; cursor: default; }
   .options button:disabled { opacity: .92; color: #1a1a1a; }
   button.correct { background: #cdeeda; border-color: #1d7a3a; }
@@ -32,6 +34,17 @@
     background: #fff3d6; border: 2px solid #d9a441; border-radius: 12px;
     padding: 12px 16px; margin-bottom: 16px; font-size: 18px;
   }
+  .pack-bar {
+    display: flex; gap: 10px; align-items: center; margin-bottom: 16px;
+    background: #fff; border: 2px solid #2e6f5e; border-radius: 12px; padding: 10px 12px;
+  }
+  .pack-bar label { font-weight: bold; white-space: nowrap; }
+  select, input[type="text"], textarea {
+    font-size: 20px; min-height: 56px; padding: 10px 12px; border-radius: 10px;
+    border: 2px solid #999; width: 100%; background: #fff; color: #1a1a1a;
+    font-family: inherit;
+  }
+  textarea { min-height: 84px; }
   .word-card {
     background: #fff; border: 2px solid #ddd; border-radius: 14px;
     padding: 14px 16px; margin-bottom: 12px;
@@ -58,13 +71,33 @@
   .score { font-size: 34px; font-weight: bold; text-align: center; margin: 16px 0; }
   .hidden { display: none !important; }
   body.student-mode .teacher-only { display: none !important; }
+  .teacher-box {
+    background: #fff; border: 2px solid #2e6f5e; border-radius: 14px;
+    padding: 16px; margin-bottom: 16px;
+  }
+  .teacher-box h2 { margin: 0 0 12px; font-size: 24px; }
+  .teacher-box h3 { margin: 20px 0 8px; font-size: 21px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-weight: bold; margin-bottom: 4px; font-size: 18px; }
+  .field .hint { font-size: 16px; color: #555; }
+  .teacher-msg { font-size: 18px; min-height: 28px; margin: 10px 0; }
+  .teacher-msg.error { color: #b3261e; font-weight: bold; }
+  .teacher-msg.ok { color: #1d7a3a; font-weight: bold; }
+  .edit-row {
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    border-bottom: 1px solid #ddd; padding: 10px 0;
+  }
+  .edit-row .edit-word { flex: 1 1 55%; font-size: 22px; word-break: break-all; }
+  .edit-row .edit-word .reading { color: #2e6f5e; font-size: 18px; margin-left: 8px; }
   #print-area { display: none; }
   @media (max-width: 480px) {
     body { font-size: 19px; }
     main { padding: 12px; }
-    nav.tabs button { font-size: 18px; padding: 10px 4px; }
+    nav.tabs { gap: 5px; }
+    nav.tabs button { font-size: 16px; padding: 10px 2px; }
     .practice-word .big { font-size: 52px; }
     .question { font-size: 25px; }
+    .pack-bar { flex-wrap: wrap; }
   }
   @media print {
     @page { size: A4; margin: 12mm; }
@@ -84,7 +117,7 @@
 <body>
 <header>
   <h1>日本語復習サポート（公開サンプル）</h1>
-  <p>サンプル第1課：日常の単語12語／進捗はこの端末の中だけに保存されます</p>
+  <p id="packSubtitle">サンプルパック</p>
   <div class="mode-bar">
     <button type="button" id="modeTeacher" class="active">先生モード</button>
     <button type="button" id="modeStudent">生徒モード</button>
@@ -92,15 +125,21 @@
 </header>
 
 <main>
+  <div class="pack-bar">
+    <label for="packSelect">パック</label>
+    <select id="packSelect" aria-label="単語パックを選ぶ"></select>
+  </div>
+
   <nav class="tabs">
     <button type="button" data-tab="words" class="active">今日の単語</button>
     <button type="button" data-tab="practice">ランダム練習</button>
     <button type="button" data-tab="test">簡易テスト</button>
+    <button type="button" data-tab="teacher" class="teacher-only">先生設定</button>
   </nav>
 
   <section id="tab-words">
     <div class="note teacher-only">
-      これは<strong>サンプルパック</strong>です。教科書が分かったら、この12語を教科書の課の単語に差し替えます。
+      これは<strong>サンプルパック</strong>です。「先生設定」タブでパックや単語を追加・編集できます。
       授業中はこの一覧で確認し、授業後は「簡易テスト」を生徒のスマホで解いてもらう想定です。
     </div>
     <div id="wordList"></div>
@@ -130,6 +169,75 @@
       <button type="button" id="printBtn2">単語＋テストを印刷</button>
     </div>
   </section>
+
+  <section id="tab-teacher" class="hidden teacher-only">
+    <div class="note">
+      ここは<strong>先生用の設定画面</strong>です。変更はこの端末の中だけに保存されます。
+      生徒に見せるときは上の「生徒モード」に切り替えると、このタブは表示されません。
+    </div>
+
+    <div class="teacher-box">
+      <h2>パックの管理</h2>
+      <p>いま選んでいるパック：<strong id="teacherPackName"></strong></p>
+      <div class="field">
+        <label for="packNameInput">パック名</label>
+        <input type="text" id="packNameInput" maxlength="60">
+      </div>
+      <div class="btn-row">
+        <button type="button" id="renamePackBtn">名前を変更</button>
+        <button type="button" id="addPackBtn">新しいパック</button>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="deletePackBtn" class="danger">このパックを削除</button>
+      </div>
+    </div>
+
+    <div class="teacher-box">
+      <h2 id="wordFormTitle">単語を追加</h2>
+      <div class="field">
+        <label for="fWord">単語（必須）</label>
+        <input type="text" id="fWord" maxlength="40" placeholder="例：天気">
+      </div>
+      <div class="field">
+        <label for="fReading">読み（必須）</label>
+        <input type="text" id="fReading" maxlength="60" placeholder="例：てんき">
+      </div>
+      <div class="field">
+        <label for="fMeaning">意味・繁体字（必須）</label>
+        <input type="text" id="fMeaning" maxlength="80" placeholder="例：天氣">
+      </div>
+      <div class="field">
+        <label for="fExample">例文</label>
+        <textarea id="fExample" maxlength="200" placeholder="例：今日[きょう]の天気[てんき]はいいです。"></textarea>
+        <div class="hint">ふりがなは 漢字[かんじ] の形で書けます。例文には単語そのものを含めてください（穴埋め問題に使います）。</div>
+      </div>
+      <div class="field">
+        <label for="fExampleZh">例文の繁体字訳</label>
+        <input type="text" id="fExampleZh" maxlength="200" placeholder="例：今天天氣很好。">
+      </div>
+      <div class="btn-row">
+        <button type="button" id="saveWordBtn" class="primary">単語を保存</button>
+        <button type="button" id="cancelEditBtn" class="hidden">編集をやめる</button>
+      </div>
+      <p class="teacher-msg" id="teacherMsg" role="status"></p>
+      <h3>このパックの単語</h3>
+      <div id="editWordList"></div>
+    </div>
+
+    <div class="teacher-box">
+      <h2>バックアップ</h2>
+      <p>全パックをJSONファイルに書き出したり、書き出したファイルを読み込んだりできます。</p>
+      <div class="btn-row">
+        <button type="button" id="exportBtn">JSONを書き出す</button>
+        <button type="button" id="importBtn">JSONを読み込む</button>
+      </div>
+      <input type="file" id="importFile" accept=".json,application/json" class="hidden">
+      <div class="btn-row">
+        <button type="button" id="resetBtn" class="danger">初期データに戻す</button>
+      </div>
+      <p>初期データに戻しても、弱点・練習の記録は消えずに残ります。</p>
+    </div>
+  </section>
 </main>
 
 <div id="print-area"></div>
@@ -137,40 +245,73 @@
 <script>
 "use strict";
 
+/* LOGIC START（データ・テスト生成・検証の純粋ロジック。nodeテストで検証する範囲） */
+
 /* ============================================================
-   単語パック（サンプル第1課）
-   教科書名・課が分かったら、この WORD_PACK の中身だけを
-   教科書の課の単語に差し替える。例文は教科書の転載ではなく自作。
-   example のふりがなは 漢字[かんじ] 形式。
+   初期データ：サンプル第1課・第2課（各12語）
+   例文は教科書の転載ではなく自作。example のふりがなは 漢字[かんじ] 形式。
+   単語IDは弱点記録のキー。編集してもIDは変わらないので記録が壊れない。
    ============================================================ */
-var WORD_PACK = [
-  { word: "朝ごはん", reading: "あさごはん", meaningZh: "早餐",
-    example: "朝[あさ]ごはんにパンを食[た]べて、コーヒーを飲[の]みます。", exampleZh: "早餐吃麵包、喝咖啡。" },
-  { word: "天気", reading: "てんき", meaningZh: "天氣",
-    example: "今日[きょう]の天気[てんき]はいいです。", exampleZh: "今天天氣很好。" },
-  { word: "家族", reading: "かぞく", meaningZh: "家人", confusableWith: ["友達"],
-    example: "家族[かぞく]と一緒[いっしょ]に夕[ゆう]ごはんを食[た]べます。", exampleZh: "和家人一起吃晚餐。" },
-  { word: "買い物", reading: "かいもの", meaningZh: "購物",
-    example: "市場[いちば]へ買[か]い物[もの]に行[い]きます。", exampleZh: "去市場購物。" },
-  { word: "病院", reading: "びょういん", meaningZh: "醫院",
-    example: "病院[びょういん]は駅[えき]の近[ちか]くです。", exampleZh: "醫院在車站附近。" },
-  { word: "旅行", reading: "りょこう", meaningZh: "旅行",
-    example: "来月[らいげつ]、日本[にほん]へ旅行[りょこう]します。", exampleZh: "下個月去日本旅行。" },
-  { word: "電車", reading: "でんしゃ", meaningZh: "電車",
-    example: "電車[でんしゃ]で淡水[たんすい]へ行[い]きます。", exampleZh: "搭捷運去淡水。" },
-  { word: "写真", reading: "しゃしん", meaningZh: "照片",
-    example: "孫[まご]の写真[しゃしん]を見[み]せてください。", exampleZh: "請給我看孫輩的照片。" },
-  { word: "音楽", reading: "おんがく", meaningZh: "音樂",
-    example: "音楽[おんがく]を聞[き]くのが好[す]きです。", exampleZh: "喜歡聽音樂。" },
-  { word: "散歩", reading: "さんぽ", meaningZh: "散步",
-    example: "朝[あさ]、公園[こうえん]を散歩[さんぽ]します。", exampleZh: "早上在公園散步。" },
-  { word: "薬", reading: "くすり", meaningZh: "藥",
-    example: "食事[しょくじ]の後[あと]に薬[くすり]を飲[の]みます。", exampleZh: "飯後吃藥。" },
-  { word: "友達", reading: "ともだち", meaningZh: "朋友", confusableWith: ["家族"],
-    example: "友達[ともだち]とお茶[ちゃ]を飲[の]みます。", exampleZh: "和朋友喝茶。" }
+var DEFAULT_PACKS = [
+  { id: "sample-1", name: "サンプル第1課", words: [
+    { id: "s1-01", word: "朝ごはん", reading: "あさごはん", meaningZh: "早餐",
+      example: "朝[あさ]ごはんにパンを食[た]べて、コーヒーを飲[の]みます。", exampleZh: "早餐吃麵包、喝咖啡。" },
+    { id: "s1-02", word: "天気", reading: "てんき", meaningZh: "天氣",
+      example: "今日[きょう]は天気[てんき]がいいので、傘[かさ]はいりません。", exampleZh: "今天天氣很好，不需要雨傘。" },
+    { id: "s1-03", word: "家族", reading: "かぞく", meaningZh: "家人", confusableWith: ["s1-12"],
+      example: "家族[かぞく]と一緒[いっしょ]に夕[ゆう]ごはんを食[た]べます。", exampleZh: "和家人一起吃晚餐。" },
+    { id: "s1-04", word: "買い物", reading: "かいもの", meaningZh: "購物",
+      example: "スーパーで野菜[やさい]や肉[にく]の買[か]い物[もの]をします。", exampleZh: "在超市買蔬菜和肉。" },
+    { id: "s1-05", word: "病院", reading: "びょういん", meaningZh: "醫院",
+      example: "熱[ねつ]があるので、病院[びょういん]へ行[い]って医者[いしゃ]に見[み]てもらいます。", exampleZh: "因為發燒，去醫院看醫生。" },
+    { id: "s1-06", word: "旅行", reading: "りょこう", meaningZh: "旅行",
+      example: "来月[らいげつ]、飛行機[ひこうき]で日本[にほん]へ旅行[りょこう]します。", exampleZh: "下個月搭飛機去日本旅行。" },
+    { id: "s1-07", word: "電車", reading: "でんしゃ", meaningZh: "電車",
+      example: "電車[でんしゃ]に乗[の]って淡水[たんすい]へ行[い]きます。", exampleZh: "搭捷運去淡水。" },
+    { id: "s1-08", word: "写真", reading: "しゃしん", meaningZh: "照片",
+      example: "孫[まご]の写真[しゃしん]がアルバムに貼[は]ってあります。", exampleZh: "孫輩的照片貼在相簿裡。" },
+    { id: "s1-09", word: "音楽", reading: "おんがく", meaningZh: "音樂",
+      example: "音楽[おんがく]を聞[き]くのが好[す]きです。", exampleZh: "喜歡聽音樂。" },
+    { id: "s1-10", word: "散歩", reading: "さんぽ", meaningZh: "散步",
+      example: "朝[あさ]、犬[いぬ]と公園[こうえん]を散歩[さんぽ]します。", exampleZh: "早上和狗在公園散步。" },
+    { id: "s1-11", word: "薬", reading: "くすり", meaningZh: "藥",
+      example: "食事[しょくじ]の後[あと]に薬[くすり]を飲[の]みます。", exampleZh: "飯後吃藥。" },
+    { id: "s1-12", word: "友達", reading: "ともだち", meaningZh: "朋友", confusableWith: ["s1-03"],
+      example: "友達[ともだち]とお茶[ちゃ]を飲[の]みます。", exampleZh: "和朋友喝茶。" }
+  ]},
+  { id: "sample-2", name: "サンプル第2課", words: [
+    { id: "s2-01", word: "電話", reading: "でんわ", meaningZh: "電話",
+      example: "夜[よる]、娘[むすめ]に電話[でんわ]をかけて話[はな]します。", exampleZh: "晚上打電話給女兒聊天。" },
+    { id: "s2-02", word: "手紙", reading: "てがみ", meaningZh: "信",
+      example: "便箋[びんせん]に書[か]いて封筒[ふうとう]に入[い]れ、友達[ともだち]に手紙[てがみ]を送[おく]ります。", exampleZh: "寫在信紙上裝進信封，寄信給朋友。" },
+    { id: "s2-03", word: "映画", reading: "えいが", meaningZh: "電影",
+      example: "日曜日[にちようび]、大[おお]きなスクリーンで映画[えいが]を見[み]ます。", exampleZh: "星期天在大銀幕上看電影。" },
+    { id: "s2-04", word: "本", reading: "ほん", meaningZh: "書",
+      example: "寝[ね]る前[まえ]に、図書館[としょかん]で借[か]りた本[ほん]を読[よ]みます。", exampleZh: "睡覺前看在圖書館借的書。" },
+    { id: "s2-05", word: "仕事", reading: "しごと", meaningZh: "工作",
+      example: "息子[むすこ]は会社員[かいしゃいん]で、仕事[しごと]が忙[いそが]しいです。", exampleZh: "兒子是上班族，工作很忙。" },
+    { id: "s2-06", word: "学校", reading: "がっこう", meaningZh: "學校",
+      example: "孫[まご]はランドセルを背負[せお]って学校[がっこう]へ行[い]きました。", exampleZh: "孫輩背著書包去學校了。" },
+    { id: "s2-07", word: "駅", reading: "えき", meaningZh: "車站",
+      example: "電車[でんしゃ]に乗[の]るために、駅[えき]までバスで行[い]きます。", exampleZh: "為了搭電車，搭公車到車站。" },
+    { id: "s2-08", word: "店", reading: "みせ", meaningZh: "商店",
+      example: "あの店[みせ]の店員[てんいん]さんは親切[しんせつ]です。", exampleZh: "那家店的店員很親切。" },
+    { id: "s2-09", word: "傘", reading: "かさ", meaningZh: "雨傘",
+      example: "雨[あめ]が降[ふ]っているので、傘[かさ]をさして行[い]きます。", exampleZh: "因為下雨，撐傘去。" },
+    { id: "s2-10", word: "眼鏡", reading: "めがね", meaningZh: "眼鏡",
+      example: "字[じ]が小[ちい]さいので、新聞[しんぶん]を読[よ]むとき眼鏡[めがね]をかけます。", exampleZh: "字很小，看報紙的時候戴眼鏡。" },
+    { id: "s2-11", word: "時計", reading: "とけい", meaningZh: "鐘錶／手錶",
+      example: "この時計[とけい]は腕[うで]につける誕生日[たんじょうび]のプレゼントです。", exampleZh: "這支手錶是生日禮物。" },
+    { id: "s2-12", word: "部屋", reading: "へや", meaningZh: "房間",
+      example: "寝[ね]る前[まえ]に、自分[じぶん]のベッドがある部屋[へや]の窓[まど]を閉[し]めます。", exampleZh: "睡覺前關上自己臥室的窗戶。" }
+  ]}
 ];
 
-/* LOGIC START（テスト生成・抽出の純粋ロジック。nodeテストで検証する範囲） */
+function cloneData(v) { return JSON.parse(JSON.stringify(v)); }
+function makeId(prefix) {
+  return prefix + "-" + Date.now().toString(36) + "-" +
+    Math.floor(Math.random() * 0xffffff).toString(36);
+}
 function shuffle(arr) {
   var a = arr.slice();
   for (var i = a.length - 1; i > 0; i--) {
@@ -179,20 +320,160 @@ function shuffle(arr) {
   }
   return a;
 }
-function plainText(text) { return text.replace(/\[[^\]]*\]/g, ""); }
+function plainText(text) { return String(text || "").replace(/\[[^\]]*\]/g, ""); }
 function rubyHtml(text) {
   return text.replace(/([一-龯]+)\[([^\]]+)\]/g, function (m, base, ruby) {
     return "<ruby>" + base + "<rt>" + ruby + "</rt></ruby>";
   });
 }
+
+/* 上限（検証・先生設定UI・JSON読み込みで共通。UI側で先に止める） */
+var MAX_PACKS = 50;
+var MAX_WORDS_PER_PACK = 200;
+var MAX_IMPORT_BYTES = 2 * 1024 * 1024; /* 2MB */
+function isDuplicatePackName(packs, name, excludeId) {
+  return packs.some(function (p) { return p.id !== excludeId && p.name === name; });
+}
+function uniquePackName(packs, base) {
+  var name = base, n = 2;
+  while (isDuplicatePackName(packs, name, null)) { name = base + n; n++; }
+  return name;
+}
+function importFileTooLarge(size) { return size > MAX_IMPORT_BYTES; }
+
+/* ---------- 検証（保存データ・JSON読み込み・入力） ---------- */
+function isPlainObject(v) {
+  return v !== null && typeof v === "object" && !Array.isArray(v) &&
+    Object.getPrototypeOf(v) === Object.prototype;
+}
+function isValidCountMap(v) {
+  if (!isPlainObject(v)) return false;
+  return Object.keys(v).every(function (k) {
+    return typeof v[k] === "number" && isFinite(v[k]) && v[k] >= 0;
+  });
+}
+function isValidState(d) {
+  return isPlainObject(d) && isValidCountMap(d.weak) && isValidCountMap(d.known);
+}
+function isNonEmptyString(v, max) {
+  return typeof v === "string" && v.trim().length > 0 && v.length <= max;
+}
+function isValidWord(w) {
+  return isPlainObject(w) &&
+    isNonEmptyString(w.id, 80) &&
+    isNonEmptyString(w.word, 40) &&
+    isNonEmptyString(w.reading, 60) &&
+    isNonEmptyString(w.meaningZh, 80) &&
+    typeof w.example === "string" && w.example.length <= 200 &&
+    typeof w.exampleZh === "string" && w.exampleZh.length <= 200 &&
+    (w.confusableWith === undefined ||
+      (Array.isArray(w.confusableWith) &&
+        w.confusableWith.every(function (x) { return typeof x === "string"; })));
+}
+function isValidPack(p) {
+  return isPlainObject(p) &&
+    isNonEmptyString(p.id, 80) &&
+    isNonEmptyString(p.name, 60) &&
+    Array.isArray(p.words) && p.words.length <= MAX_WORDS_PER_PACK &&
+    p.words.every(isValidWord);
+}
+/* 保存形式: { version: 1, packs: [...], activePackId: "..." } */
+function isValidPacksData(d) {
+  if (!isPlainObject(d) || d.version !== 1) return false;
+  if (!Array.isArray(d.packs) || d.packs.length === 0 || d.packs.length > MAX_PACKS) return false;
+  if (!d.packs.every(isValidPack)) return false;
+  var packIds = {}, wordIds = {};
+  for (var i = 0; i < d.packs.length; i++) {
+    if (packIds[d.packs[i].id]) return false;
+    packIds[d.packs[i].id] = true;
+    var seenWords = {};
+    for (var j = 0; j < d.packs[i].words.length; j++) {
+      var w = d.packs[i].words[j];
+      if (wordIds[w.id] || seenWords[w.word]) return false;
+      wordIds[w.id] = true;
+      seenWords[w.word] = true;
+    }
+  }
+  return typeof d.activePackId === "string" && !!packIds[d.activePackId];
+}
+/* JSON読み込み用: {packs:[...]} 形式と配列形式を受け付け、検証して正規化する。
+   IDが無い・重複する場合は振り直す。不正なら null（既存データは壊さない）。 */
+function normalizeImportedPacks(data) {
+  var packs = null;
+  if (Array.isArray(data)) packs = data;
+  else if (isPlainObject(data) && Array.isArray(data.packs)) packs = data.packs;
+  if (!packs || packs.length === 0 || packs.length > MAX_PACKS) return null;
+  var packIds = {}, wordIds = {}, packNames = {}, out = [];
+  for (var i = 0; i < packs.length; i++) {
+    var p = packs[i];
+    if (!isPlainObject(p) || !isNonEmptyString(p.name, 60) ||
+        !Array.isArray(p.words) || p.words.length > MAX_WORDS_PER_PACK) return null;
+    if (packNames[p.name.trim()]) return null; /* パック名の重複 */
+    packNames[p.name.trim()] = true;
+    var packId = isNonEmptyString(p.id, 80) && !packIds[p.id] ? p.id : makeId("pack");
+    packIds[packId] = true;
+    var words = [], seenWords = {};
+    for (var j = 0; j < p.words.length; j++) {
+      var w = p.words[j];
+      if (!isPlainObject(w) || !isNonEmptyString(w.word, 40) ||
+          !isNonEmptyString(w.reading, 60) || !isNonEmptyString(w.meaningZh, 80)) return null;
+      if (seenWords[w.word.trim()]) return null;
+      seenWords[w.word.trim()] = true;
+      var wordId = isNonEmptyString(w.id, 80) && !wordIds[w.id] ? w.id : makeId("w");
+      wordIds[wordId] = true;
+      var word = {
+        id: wordId,
+        word: w.word.trim(),
+        reading: w.reading.trim(),
+        meaningZh: w.meaningZh.trim(),
+        example: typeof w.example === "string" ? w.example.slice(0, 200) : "",
+        exampleZh: typeof w.exampleZh === "string" ? w.exampleZh.slice(0, 200) : ""
+      };
+      if (Array.isArray(w.confusableWith)) {
+        word.confusableWith = w.confusableWith.filter(function (x) {
+          return typeof x === "string";
+        });
+      }
+      words.push(word);
+    }
+    out.push({ id: packId, name: p.name.trim(), words: words });
+  }
+  var activeId = out[0].id;
+  if (isPlainObject(data) && packIds[data.activePackId]) activeId = data.activePackId;
+  var result = { version: 1, packs: out, activePackId: activeId };
+  return isValidPacksData(result) ? result : null;
+}
+/* 旧バージョンの弱点記録（単語名キー）を単語IDキーへ移行する。
+   既にIDのキー・不明なキーはそのまま残す（記録を消さない）。 */
+function migrateLegacyState(state, packs) {
+  var idSet = {}, textToId = {};
+  packs.forEach(function (p) {
+    p.words.forEach(function (w) {
+      idSet[w.id] = true;
+      if (!textToId[w.word]) textToId[w.word] = w.id;
+    });
+  });
+  ["weak", "known"].forEach(function (kind) {
+    var next = {};
+    Object.keys(state[kind]).forEach(function (key) {
+      var target = idSet[key] ? key : (textToId[key] || key);
+      next[target] = (next[target] || 0) + state[kind][key];
+    });
+    state[kind] = next;
+  });
+  return state;
+}
+
+/* ---------- 練習・テスト生成 ---------- */
 /* 間違い（weak）が多い語ほど出やすく、覚えた語は出にくくする重み */
 function wordWeight(item, state) {
-  var weak = (state.weak && state.weak[item.word]) || 0;
-  var known = (state.known && state.known[item.word]) || 0;
+  var weak = (state.weak && state.weak[item.id]) || 0;
+  var known = (state.known && state.known[item.id]) || 0;
   return Math.min(6, Math.max(0.3, 1 + weak * 2 - known * 0.3));
 }
-function pickWeighted(words, state, excludeWord) {
-  var pool = words.filter(function (w) { return w.word !== excludeWord; });
+function pickWeighted(words, state, excludeId) {
+  if (!words.length) return null;
+  var pool = words.filter(function (w) { return w.id !== excludeId; });
   if (!pool.length) pool = words.slice();
   var total = pool.reduce(function (s, w) { return s + wordWeight(w, state); }, 0);
   var r = Math.random() * total;
@@ -202,19 +483,37 @@ function pickWeighted(words, state, excludeWord) {
   }
   return pool[pool.length - 1];
 }
-function makeOptions(words, correct, key, excludeWords) {
-  var exclude = excludeWords || [];
-  var others = shuffle(words.filter(function (w) {
-    return w[key] !== correct[key] && exclude.indexOf(w.word) === -1;
-  })).slice(0, 3);
+/* confusableWith は単語ID参照。旧保存データの単語名参照も解決する
+   （単語名を変更してもID参照なら除外が効き続ける） */
+function resolveConfusableIds(item, words) {
+  var ids = {};
+  (item.confusableWith || []).forEach(function (entry) {
+    words.forEach(function (w) {
+      if (w.id === entry || w.word === entry) ids[w.id] = true;
+    });
+  });
+  return ids;
+}
+/* 選択肢は値の重複を除く（読み・意味が同じ語があっても正解は1つだけ） */
+function makeOptions(words, correct, key, excludeIds) {
+  var exclude = excludeIds || {};
+  var seen = {};
+  seen[correct[key]] = true;
+  var others = [];
+  shuffle(words).forEach(function (w) {
+    if (others.length >= 3) return;
+    if (seen[w[key]] || exclude[w.id]) return;
+    seen[w[key]] = true;
+    others.push(w);
+  });
   return shuffle([correct].concat(others)).map(function (w) { return w[key]; });
 }
 /* 弱点単語が出やすくなるよう、重み付きで重複なく出題対象を選ぶ。
    練習用の重みをそのまま使うと弱点語がほぼ毎回出てしまうため、
    テスト用は弱めた重み（最大2.6倍）にして全問固定にはしない。 */
 function testWeight(item, state) {
-  var weak = Math.min((state && state.weak && state.weak[item.word]) || 0, 4);
-  var known = Math.min((state && state.known && state.known[item.word]) || 0, 4);
+  var weak = Math.min((state && state.weak && state.weak[item.id]) || 0, 4);
+  var known = Math.min((state && state.known && state.known[item.id]) || 0, 4);
   return Math.max(0.6, 1 + weak * 0.4 - known * 0.1);
 }
 function selectTargets(words, count, state) {
@@ -231,12 +530,16 @@ function selectTargets(words, count, state) {
   }
   return picked;
 }
-/* 10問生成。読み選択・意味選択・例文穴埋めを混ぜる */
+/* 10問生成。読み選択・意味選択・例文穴埋めを混ぜる。
+   例文に単語が含まれない語は穴埋めにせず意味選択に回す。 */
 function buildQuestions(words, count, state) {
   var types = ["reading", "meaning", "cloze"];
   var targets = selectTargets(words, count, state);
   return targets.map(function (item, i) {
     var type = types[i % types.length];
+    if (type === "cloze" && plainText(item.example).indexOf(item.word) === -1) {
+      type = "meaning";
+    }
     if (type === "reading") {
       return { type: type, item: item,
         prompt: "「" + item.word + "」の読み方は？",
@@ -249,36 +552,63 @@ function buildQuestions(words, count, state) {
     }
     return { type: type, item: item,
       prompt: plainText(item.example).replace(item.word, "＿＿＿＿"),
-      options: makeOptions(words, item, "word", item.confusableWith), answer: item.word };
+      options: makeOptions(words, item, "word", resolveConfusableIds(item, words)), answer: item.word };
   });
-}
-function isPlainObject(v) {
-  return v !== null && typeof v === "object" && !Array.isArray(v) &&
-    Object.getPrototypeOf(v) === Object.prototype;
-}
-function isValidCountMap(v) {
-  if (!isPlainObject(v)) return false;
-  return Object.keys(v).every(function (k) {
-    return typeof v[k] === "number" && isFinite(v[k]) && v[k] >= 0;
-  });
-}
-function isValidState(d) {
-  return isPlainObject(d) && isValidCountMap(d.weak) && isValidCountMap(d.known);
 }
 /* LOGIC END */
 
 /* ---------- 状態（localStorage） ---------- */
-var STORAGE_KEY = "japaneseTutorPrototype.v1";
+var STATE_KEY = "japaneseTutorPrototype.v1";
+var PACKS_KEY = "japaneseTutorPrototype.packs.v1";
+var MODE_KEY = "japaneseTutorPrototype.mode.v1";
+var DEFAULT_STUDENT_MODE = true; /* 初期表示モード（公開デモ版は生徒モード） */
+function defaultPacksData() {
+  return { version: 1, packs: cloneData(DEFAULT_PACKS), activePackId: DEFAULT_PACKS[0].id };
+}
+function loadPacksData() {
+  try {
+    var raw = localStorage.getItem(PACKS_KEY);
+    if (raw) {
+      var d = JSON.parse(raw);
+      if (isValidPacksData(d)) return d;
+    }
+  } catch (e) { /* 壊れたデータ・保存できない環境では初期データ */ }
+  return defaultPacksData();
+}
 function loadState() {
   try {
-    var raw = localStorage.getItem(STORAGE_KEY);
+    var raw = localStorage.getItem(STATE_KEY);
     if (raw) { var d = JSON.parse(raw); if (isValidState(d)) return { weak: d.weak, known: d.known }; }
   } catch (e) { /* 保存できない環境ではメモリ上のみ */ }
   return { weak: {}, known: {} };
 }
-var state = loadState();
+var packsData = loadPacksData();
+var state = migrateLegacyState(loadState(), packsData.packs);
+function savePacks() {
+  try {
+    localStorage.setItem(PACKS_KEY, JSON.stringify(packsData));
+    return true;
+  } catch (e) { return false; }
+}
+/* 保存できたら成功メッセージ、失敗したら警告（「保存しました」とは言わない） */
+function persistPacks(successText) {
+  if (savePacks()) {
+    if (successText) teacherMessage(successText, "ok");
+    return true;
+  }
+  teacherMessage("保存できませんでした。端末の空き容量を確認してください。" +
+    "変更は画面上だけに残っていて、閉じると消えます。", "error");
+  return false;
+}
 function saveState() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+saveState(); /* 移行結果を保存 */
+function activePack() {
+  for (var i = 0; i < packsData.packs.length; i++) {
+    if (packsData.packs[i].id === packsData.activePackId) return packsData.packs[i];
+  }
+  return packsData.packs[0];
 }
 function esc(s) {
   return String(s).replace(/[&<>"']/g, function (c) {
@@ -288,48 +618,84 @@ function esc(s) {
 function $(id) { return document.getElementById(id); }
 
 /* ---------- タブ・モード ---------- */
-document.querySelectorAll("nav.tabs button").forEach(function (btn) {
-  btn.addEventListener("click", function () {
-    document.querySelectorAll("nav.tabs button").forEach(function (b) { b.classList.remove("active"); });
-    btn.classList.add("active");
-    ["words", "practice", "test"].forEach(function (name) {
-      $("tab-" + name).classList.toggle("hidden", name !== btn.dataset.tab);
-    });
+var TAB_NAMES = ["words", "practice", "test", "teacher"];
+function showTab(name) {
+  document.querySelectorAll("nav.tabs button").forEach(function (b) {
+    b.classList.toggle("active", b.dataset.tab === name);
   });
+  TAB_NAMES.forEach(function (n) {
+    $("tab-" + n).classList.toggle("hidden", n !== name);
+  });
+}
+document.querySelectorAll("nav.tabs button").forEach(function (btn) {
+  btn.addEventListener("click", function () { showTab(btn.dataset.tab); });
 });
 function setMode(student) {
   document.body.classList.toggle("student-mode", student);
   $("modeTeacher").classList.toggle("active", !student);
   $("modeStudent").classList.toggle("active", student);
+  if (student && !$("tab-teacher").classList.contains("hidden")) showTab("words");
+  try { localStorage.setItem(MODE_KEY, student ? "student" : "teacher"); } catch (e) {}
+}
+function initialStudentMode() {
+  try {
+    var saved = localStorage.getItem(MODE_KEY);
+    if (saved === "student") return true;
+    if (saved === "teacher") return false;
+  } catch (e) {}
+  return DEFAULT_STUDENT_MODE;
 }
 $("modeTeacher").addEventListener("click", function () { setMode(false); });
 $("modeStudent").addEventListener("click", function () { setMode(true); });
 
-/* ---------- 今日の単語 ---------- */
-$("wordList").innerHTML = WORD_PACK.map(function (w) {
-  return '<div class="word-card">' +
-    '<span class="word">' + esc(w.word) + '</span>' +
-    '<span class="reading">' + esc(w.reading) + '</span>' +
-    '<div class="meaning">' + esc(w.meaningZh) + '</div>' +
-    '<div class="example">' + rubyHtml(esc(w.example)) + '</div>' +
-    '<div class="example-zh">' + esc(w.exampleZh) + '</div></div>';
-}).join("");
+/* ---------- パック切替・単語一覧 ---------- */
+function renderPackSelect() {
+  $("packSelect").innerHTML = packsData.packs.map(function (p) {
+    return '<option value="' + esc(p.id) + '"' +
+      (p.id === packsData.activePackId ? " selected" : "") + ">" +
+      esc(p.name) + "（" + p.words.length + "語）</option>";
+  }).join("");
+  $("packSubtitle").textContent =
+    activePack().name + "：" + activePack().words.length + "語";
+}
+function renderWordList() {
+  var words = activePack().words;
+  $("wordList").innerHTML = words.length ? words.map(function (w) {
+    return '<div class="word-card">' +
+      '<span class="word">' + esc(w.word) + '</span>' +
+      '<span class="reading">' + esc(w.reading) + '</span>' +
+      '<div class="meaning">' + esc(w.meaningZh) + '</div>' +
+      (w.example ? '<div class="example">' + rubyHtml(esc(w.example)) + '</div>' : "") +
+      (w.exampleZh ? '<div class="example-zh">' + esc(w.exampleZh) + '</div>' : "") +
+      "</div>";
+  }).join("") : '<div class="note">このパックには単語がありません。「先生設定」から追加してください。</div>';
+}
+$("packSelect").addEventListener("change", function () {
+  packsData.activePackId = $("packSelect").value;
+  persistPacks(null);
+  refreshAll();
+});
 
 /* ---------- ランダム練習 ---------- */
 var current = null, stage = 0, practiced = 0;
 var STAGE_LABELS = ["読みを見る", "意味を見る", "例文を見る", "次の単語へ"];
 function nextPractice() {
-  current = pickWeighted(WORD_PACK, state, current ? current.word : null);
+  var words = activePack().words;
+  current = pickWeighted(words, state, current ? current.id : null);
   stage = 0;
-  $("practiceWord").textContent = current.word;
-  $("practiceReveal").innerHTML = "";
+  $("practiceWord").textContent = current ? current.word : "単語がありません";
+  $("practiceReveal").innerHTML = current ? "" :
+    '<span class="zh">「先生設定」から単語を追加してください。</span>';
   $("revealBtn").textContent = STAGE_LABELS[0];
+  $("revealBtn").disabled = !current;
   $("knownBtn").disabled = true;
   $("stillBtn").disabled = true;
   updateProgress();
 }
 function updateProgress() {
-  var weakCount = WORD_PACK.filter(function (w) { return (state.weak[w.word] || 0) > 0; }).length;
+  var weakCount = activePack().words.filter(function (w) {
+    return (state.weak[w.id] || 0) > 0;
+  }).length;
   $("practiceProgress").textContent =
     "練習した回数：" + practiced + "回 ／ 復習中の単語：" + weakCount + "語";
 }
@@ -344,8 +710,9 @@ $("revealBtn").addEventListener("click", function () {
   } else if (stage === 3) {
     $("knownBtn").disabled = false;
     $("stillBtn").disabled = false;
-    $("practiceReveal").innerHTML = rubyHtml(esc(current.example)) +
-      '<span class="zh">' + esc(current.exampleZh) + "</span>";
+    $("practiceReveal").innerHTML =
+      (current.example ? rubyHtml(esc(current.example)) : esc(current.reading)) +
+      (current.exampleZh ? '<span class="zh">' + esc(current.exampleZh) + "</span>" : "");
   } else {
     nextPractice();
     return;
@@ -356,27 +723,31 @@ function recordPractice(known) {
   if (!current || stage < 3) return;
   practiced++;
   if (known) {
-    state.known[current.word] = (state.known[current.word] || 0) + 1;
-    if (state.weak[current.word] > 0) state.weak[current.word]--;
+    state.known[current.id] = (state.known[current.id] || 0) + 1;
+    if (state.weak[current.id] > 0) state.weak[current.id]--;
   } else {
-    state.weak[current.word] = (state.weak[current.word] || 0) + 1;
+    state.weak[current.id] = (state.weak[current.id] || 0) + 1;
   }
   saveState();
   nextPractice();
 }
 $("knownBtn").addEventListener("click", function () { recordPractice(true); });
 $("stillBtn").addEventListener("click", function () { recordPractice(false); });
-nextPractice();
 
 /* ---------- 簡易テスト ---------- */
 var questions = [], qIndex = 0, score = 0, wrongWords = [], answered = false;
 function startTest() {
-  questions = buildQuestions(WORD_PACK, 10, state);
+  questions = buildQuestions(activePack().words, 10, state);
   qIndex = 0; score = 0; wrongWords = [];
   renderQuestion();
 }
 function renderQuestion() {
   answered = false;
+  if (!questions.length) {
+    $("testBody").innerHTML =
+      '<div class="note">このパックには単語がありません。「先生設定」から単語を追加してください。</div>';
+    return;
+  }
   if (qIndex >= questions.length) { renderResult(); return; }
   var q = questions[qIndex];
   $("testBody").innerHTML =
@@ -405,10 +776,10 @@ function answer(btn) {
   });
   if (ok) {
     score++;
-    if (state.weak[q.item.word] > 0) state.weak[q.item.word]--;
+    if (state.weak[q.item.id] > 0) state.weak[q.item.id]--;
   } else {
     wrongWords.push(q.item);
-    state.weak[q.item.word] = (state.weak[q.item.word] || 0) + 1;
+    state.weak[q.item.id] = (state.weak[q.item.id] || 0) + 1;
   }
   saveState();
   $("feedback").innerHTML = (ok
@@ -431,12 +802,210 @@ function renderResult() {
     '<div class="btn-row"><button type="button" id="retryBtn" class="primary">もう一度テスト</button></div>';
   $("retryBtn").addEventListener("click", startTest);
 }
-startTest();
+
+/* ---------- 先生設定 ---------- */
+var editingWordId = null;
+function teacherMessage(text, kind) {
+  var el = $("teacherMsg");
+  el.textContent = text;
+  el.className = "teacher-msg" + (kind ? " " + kind : "");
+}
+function renderTeacher() {
+  var pack = activePack();
+  $("teacherPackName").textContent = pack.name + "（" + pack.words.length + "語）";
+  $("packNameInput").value = pack.name;
+  $("editWordList").innerHTML = pack.words.length ? pack.words.map(function (w) {
+    return '<div class="edit-row"><div class="edit-word">' + esc(w.word) +
+      '<span class="reading">' + esc(w.reading) + " ／ " + esc(w.meaningZh) + "</span></div>" +
+      '<button type="button" class="small" data-edit="' + esc(w.id) + '">編集</button>' +
+      '<button type="button" class="small danger" data-delete="' + esc(w.id) + '">削除</button></div>';
+  }).join("") : "<p>単語がありません。上のフォームから追加してください。</p>";
+  document.querySelectorAll("[data-edit]").forEach(function (btn) {
+    btn.addEventListener("click", function () { startEditWord(btn.dataset.edit); });
+  });
+  document.querySelectorAll("[data-delete]").forEach(function (btn) {
+    btn.addEventListener("click", function () { deleteWord(btn.dataset.delete); });
+  });
+}
+function clearWordForm() {
+  editingWordId = null;
+  ["fWord", "fReading", "fMeaning", "fExample", "fExampleZh"].forEach(function (id) {
+    $(id).value = "";
+  });
+  $("wordFormTitle").textContent = "単語を追加";
+  $("saveWordBtn").textContent = "単語を保存";
+  $("cancelEditBtn").classList.add("hidden");
+}
+function startEditWord(id) {
+  var w = null;
+  activePack().words.forEach(function (x) { if (x.id === id) w = x; });
+  if (!w) return;
+  editingWordId = id;
+  $("fWord").value = w.word;
+  $("fReading").value = w.reading;
+  $("fMeaning").value = w.meaningZh;
+  $("fExample").value = w.example;
+  $("fExampleZh").value = w.exampleZh;
+  $("wordFormTitle").textContent = "単語を編集：" + w.word;
+  $("saveWordBtn").textContent = "変更を保存";
+  $("cancelEditBtn").classList.remove("hidden");
+  teacherMessage("");
+  $("fWord").focus();
+}
+function deleteWord(id) {
+  var pack = activePack(), target = null;
+  pack.words.forEach(function (x) { if (x.id === id) target = x; });
+  if (!target) return;
+  if (!window.confirm("単語「" + target.word + "」を削除しますか？")) return;
+  pack.words = pack.words.filter(function (x) { return x.id !== id; });
+  if (editingWordId === id) clearWordForm();
+  refreshAll();
+  persistPacks("「" + target.word + "」を削除しました。");
+}
+$("saveWordBtn").addEventListener("click", function () {
+  var pack = activePack();
+  var word = $("fWord").value.trim();
+  var reading = $("fReading").value.trim();
+  var meaning = $("fMeaning").value.trim();
+  var example = $("fExample").value.trim();
+  var exampleZh = $("fExampleZh").value.trim();
+  if (!word || !reading || !meaning) {
+    teacherMessage("単語・読み・意味（繁体字）は必須です。", "error");
+    return;
+  }
+  var duplicate = pack.words.some(function (w) {
+    return w.word === word && w.id !== editingWordId;
+  });
+  if (duplicate) {
+    teacherMessage("「" + word + "」はこのパックに既にあります。", "error");
+    return;
+  }
+  if (example && plainText(example).indexOf(word) === -1) {
+    if (!window.confirm("例文の中に単語「" + word + "」が含まれていません。" +
+        "穴埋め問題には使えませんが、このまま保存しますか？")) return;
+  }
+  if (!editingWordId && pack.words.length >= MAX_WORDS_PER_PACK) {
+    teacherMessage("このパックは上限の" + MAX_WORDS_PER_PACK +
+      "語に達しています。単語を削除するか、新しいパックを作ってください。", "error");
+    return;
+  }
+  var savedWordName = word;
+  if (editingWordId) {
+    pack.words.forEach(function (w) {
+      if (w.id === editingWordId) {
+        w.word = word; w.reading = reading; w.meaningZh = meaning;
+        w.example = example; w.exampleZh = exampleZh;
+      }
+    });
+  } else {
+    pack.words.push({ id: makeId("w"), word: word, reading: reading,
+      meaningZh: meaning, example: example, exampleZh: exampleZh });
+  }
+  var wasEditing = !!editingWordId;
+  clearWordForm();
+  refreshAll();
+  persistPacks("「" + savedWordName + "」を" + (wasEditing ? "変更" : "追加") + "しました。");
+});
+$("cancelEditBtn").addEventListener("click", function () {
+  clearWordForm();
+  teacherMessage("");
+});
+$("renamePackBtn").addEventListener("click", function () {
+  var name = $("packNameInput").value.trim();
+  if (!name) { teacherMessage("パック名を入力してください。", "error"); return; }
+  if (isDuplicatePackName(packsData.packs, name, activePack().id)) {
+    teacherMessage("「" + name + "」という名前のパックが既にあります。別の名前を付けてください。", "error");
+    return;
+  }
+  activePack().name = name;
+  refreshAll();
+  persistPacks("パック名を「" + name + "」に変更しました。");
+});
+$("addPackBtn").addEventListener("click", function () {
+  if (packsData.packs.length >= MAX_PACKS) {
+    teacherMessage("パックは上限の" + MAX_PACKS +
+      "件に達しています。不要なパックを削除してください。", "error");
+    return;
+  }
+  var pack = { id: makeId("pack"),
+    name: uniquePackName(packsData.packs, "新しいパック"), words: [] };
+  packsData.packs.push(pack);
+  packsData.activePackId = pack.id;
+  clearWordForm();
+  refreshAll();
+  persistPacks("新しいパックを作りました。名前と単語を設定してください。");
+});
+$("deletePackBtn").addEventListener("click", function () {
+  if (packsData.packs.length <= 1) {
+    teacherMessage("最後のパックは削除できません。", "error");
+    return;
+  }
+  var pack = activePack();
+  if (!window.confirm("パック「" + pack.name + "」（" + pack.words.length +
+      "語）を削除しますか？")) return;
+  packsData.packs = packsData.packs.filter(function (p) { return p.id !== pack.id; });
+  packsData.activePackId = packsData.packs[0].id;
+  clearWordForm();
+  refreshAll();
+  persistPacks("パック「" + pack.name + "」を削除しました。");
+});
+$("exportBtn").addEventListener("click", function () {
+  var blob = new Blob([JSON.stringify(packsData, null, 2)],
+    { type: "application/json" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "japanese-tutor-packs.json";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  teacherMessage("JSONを書き出しました。", "ok");
+});
+$("importBtn").addEventListener("click", function () { $("importFile").click(); });
+$("importFile").addEventListener("change", function () {
+  var file = $("importFile").files[0];
+  $("importFile").value = "";
+  if (!file) return;
+  if (importFileTooLarge(file.size)) {
+    teacherMessage("ファイルが大きすぎます（上限2MB）。今のデータは変わっていません。", "error");
+    return;
+  }
+  var reader = new FileReader();
+  reader.onload = function () {
+    var data = null;
+    try { data = JSON.parse(String(reader.result)); } catch (e) { data = null; }
+    var normalized = data ? normalizeImportedPacks(data) : null;
+    if (!normalized) {
+      teacherMessage("読み込めませんでした。ファイルの形式を確認してください（今のデータは変わっていません）。", "error");
+      return;
+    }
+    var total = normalized.packs.reduce(function (s, p) { return s + p.words.length; }, 0);
+    if (!window.confirm(normalized.packs.length + "パック・" + total +
+        "語を読み込み、今のパックと置き換えますか？")) return;
+    packsData = normalized;
+    clearWordForm();
+    refreshAll();
+    persistPacks("JSONを読み込みました。");
+  };
+  reader.onerror = function () {
+    teacherMessage("ファイルを読めませんでした（今のデータは変わっていません）。", "error");
+  };
+  reader.readAsText(file);
+});
+$("resetBtn").addEventListener("click", function () {
+  if (!window.confirm("パックを初期データ（サンプル第1課・第2課）に戻しますか？" +
+      "編集した内容は消えます。弱点・練習の記録は残ります。")) return;
+  packsData = defaultPacksData();
+  clearWordForm();
+  refreshAll();
+  persistPacks("初期データに戻しました（弱点・練習の記録は残っています）。");
+});
 
 /* ---------- 印刷 ---------- */
 function buildPrintArea() {
-  var printQuestions = buildQuestions(WORD_PACK, 10, state);
-  var rows = WORD_PACK.map(function (w) {
+  var pack = activePack();
+  var printQuestions = buildQuestions(pack.words, 10, state);
+  var rows = pack.words.map(function (w) {
     return "<tr><td>" + esc(w.word) + "</td><td>" + esc(w.reading) + "</td><td>" +
       esc(w.meaningZh) + "</td><td>" + esc(plainText(w.example)) + "</td></tr>";
   }).join("");
@@ -448,9 +1017,10 @@ function buildPrintArea() {
     return (i + 1) + ". " + esc(q.answer);
   }).join("　");
   $("print-area").innerHTML =
-    '<section class="print-section"><h1>学習シート：サンプル第1課（日常の単語12語）</h1>' +
+    '<section class="print-section"><h1>学習シート：' + esc(pack.name) +
+    "（" + pack.words.length + "語）</h1>" +
     "<table><tr><th>単語</th><th>読み</th><th>意味</th><th>例文</th></tr>" + rows + "</table></section>" +
-    '<section class="print-section"><h1>復習テスト（10問）</h1>' + qs + "</section>" +
+    '<section class="print-section"><h1>復習テスト（' + printQuestions.length + "問）</h1>" + qs + "</section>" +
     '<section class="print-section"><h1>答え</h1>' +
     '<div class="answers">' + answers + "</div></section>";
 }
@@ -458,6 +1028,18 @@ function doPrint() { buildPrintArea(); window.print(); }
 window.addEventListener("beforeprint", buildPrintArea);
 $("printBtn1").addEventListener("click", doPrint);
 $("printBtn2").addEventListener("click", doPrint);
+
+/* ---------- 初期表示・全体更新 ---------- */
+function refreshAll() {
+  current = null;
+  renderPackSelect();
+  renderWordList();
+  renderTeacher();
+  nextPractice();
+  startTest();
+}
+refreshAll();
+setMode(initialStudentMode());
 </script>
 </body>
 </html>
