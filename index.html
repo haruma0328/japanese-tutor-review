@@ -39,6 +39,14 @@
     background: #fff; border: 2px solid #2e6f5e; border-radius: 12px; padding: 10px 12px;
   }
   .pack-bar label { font-weight: bold; white-space: nowrap; }
+  .review-bar {
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+    margin: -6px 0 16px;
+  }
+  .review-status { flex: 1 1 55%; font-size: 21px; font-weight: bold; }
+  .review-status.done { color: #1d7a3a; }
+  .review-status.todo { color: #555; }
+  .review-bar button { flex: 1 1 35%; }
   select, input[type="text"], textarea {
     font-size: 20px; min-height: 56px; padding: 10px 12px; border-radius: 10px;
     border: 2px solid #999; width: 100%; background: #fff; color: #1a1a1a;
@@ -128,6 +136,11 @@
   <div class="pack-bar">
     <label for="packSelect">パック</label>
     <select id="packSelect" aria-label="単語パックを選ぶ"></select>
+  </div>
+
+  <div class="review-bar">
+    <div id="reviewStatus" class="review-status todo" aria-live="polite"></div>
+    <button type="button" id="reviewToggleBtn">復習済みにする</button>
   </div>
 
   <nav class="tabs">
@@ -341,6 +354,43 @@ function uniquePackName(packs, base) {
 }
 function importFileTooLarge(size) { return size > MAX_IMPORT_BYTES; }
 
+/* ---------- 復習済み記録（パックID -> "YYYY-MM-DD"） ----------
+   履歴は持たず、パックごとに「復習したかどうか＋日付」だけを記録する。 */
+function isValidReviewedDate(v) {
+  if (typeof v !== "string") return false;
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (!m) return false;
+  var y = +m[1], mo = +m[2], d = +m[3];
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return false;
+  var dt = new Date(y, mo - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === d;
+}
+/* 壊れた項目・存在しないパックの記録だけを落とし、全体は壊さない。
+   旧データ（reviewedなし）や旧JSONでは空になる。 */
+function normalizeReviewed(reviewed, packIds) {
+  var out = {};
+  if (!reviewed || typeof reviewed !== "object" || Array.isArray(reviewed)) return out;
+  Object.keys(reviewed).forEach(function (id) {
+    if (packIds[id] && isValidReviewedDate(reviewed[id])) out[id] = reviewed[id];
+  });
+  return out;
+}
+function packIdSet(packs) {
+  var set = {};
+  packs.forEach(function (p) { set[p.id] = true; });
+  return set;
+}
+function todayString(now) {
+  var d = now || new Date();
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+function formatReviewedDate(v) {
+  if (!isValidReviewedDate(v)) return "";
+  var parts = v.split("-");
+  return (+parts[1]) + "月" + (+parts[2]) + "日";
+}
+
 /* ---------- 検証（保存データ・JSON読み込み・入力） ---------- */
 function isPlainObject(v) {
   return v !== null && typeof v === "object" && !Array.isArray(v) &&
@@ -377,7 +427,9 @@ function isValidPack(p) {
     Array.isArray(p.words) && p.words.length <= MAX_WORDS_PER_PACK &&
     p.words.every(isValidWord);
 }
-/* 保存形式: { version: 1, packs: [...], activePackId: "..." } */
+/* 保存形式: { version: 1, packs: [...], activePackId: "...",
+   reviewed: { パックID: "YYYY-MM-DD" } }（reviewedは旧データでは無くてよい。
+   中身の不正は normalizeReviewed で項目だけ落とすため、ここでは判定しない） */
 function isValidPacksData(d) {
   if (!isPlainObject(d) || d.version !== 1) return false;
   if (!Array.isArray(d.packs) || d.packs.length === 0 || d.packs.length > MAX_PACKS) return false;
@@ -440,7 +492,8 @@ function normalizeImportedPacks(data) {
   }
   var activeId = out[0].id;
   if (isPlainObject(data) && packIds[data.activePackId]) activeId = data.activePackId;
-  var result = { version: 1, packs: out, activePackId: activeId };
+  var result = { version: 1, packs: out, activePackId: activeId,
+    reviewed: normalizeReviewed(isPlainObject(data) ? data.reviewed : null, packIds) };
   return isValidPacksData(result) ? result : null;
 }
 /* 旧バージョンの弱点記録（単語名キー）を単語IDキーへ移行する。
@@ -563,14 +616,18 @@ var PACKS_KEY = "japaneseTutorPrototype.packs.v1";
 var MODE_KEY = "japaneseTutorPrototype.mode.v1";
 var DEFAULT_STUDENT_MODE = true; /* 初期表示モード（公開デモ版は生徒モード） */
 function defaultPacksData() {
-  return { version: 1, packs: cloneData(DEFAULT_PACKS), activePackId: DEFAULT_PACKS[0].id };
+  return { version: 1, packs: cloneData(DEFAULT_PACKS),
+    activePackId: DEFAULT_PACKS[0].id, reviewed: {} };
 }
 function loadPacksData() {
   try {
     var raw = localStorage.getItem(PACKS_KEY);
     if (raw) {
       var d = JSON.parse(raw);
-      if (isValidPacksData(d)) return d;
+      if (isValidPacksData(d)) {
+        d.reviewed = normalizeReviewed(d.reviewed, packIdSet(d.packs));
+        return d;
+      }
     }
   } catch (e) { /* 壊れたデータ・保存できない環境では初期データ */ }
   return defaultPacksData();
@@ -649,15 +706,45 @@ $("modeTeacher").addEventListener("click", function () { setMode(false); });
 $("modeStudent").addEventListener("click", function () { setMode(true); });
 
 /* ---------- パック切替・単語一覧 ---------- */
+function reviewedDateOf(packId) {
+  return (packsData.reviewed && packsData.reviewed[packId]) || null;
+}
+function renderReviewStatus() {
+  var date = reviewedDateOf(activePack().id);
+  var el = $("reviewStatus");
+  el.textContent = date
+    ? "✓ 復習済み（" + formatReviewedDate(date) + "）"
+    : "まだ復習していません";
+  el.className = "review-status " + (date ? "done" : "todo");
+  $("reviewToggleBtn").textContent = date ? "復習済みを取り消す" : "復習済みにする";
+}
 function renderPackSelect() {
   $("packSelect").innerHTML = packsData.packs.map(function (p) {
     return '<option value="' + esc(p.id) + '"' +
       (p.id === packsData.activePackId ? " selected" : "") + ">" +
+      (reviewedDateOf(p.id) ? "✓ " : "") +
       esc(p.name) + "（" + p.words.length + "語）</option>";
   }).join("");
   $("packSubtitle").textContent =
     activePack().name + "：" + activePack().words.length + "語";
+  renderReviewStatus();
 }
+/* 復習済みの付け外し。保存に失敗したら黙って成功扱いにしない。 */
+function setReviewed(packId, done) {
+  if (!packsData.reviewed) packsData.reviewed = {};
+  if (done) packsData.reviewed[packId] = todayString();
+  else delete packsData.reviewed[packId];
+  var ok = savePacks();
+  renderPackSelect();
+  if (!ok) {
+    window.alert("保存できませんでした。端末の空き容量を確認してください。" +
+      "変更は画面上だけに残っていて、閉じると消えます。");
+  }
+  return ok;
+}
+$("reviewToggleBtn").addEventListener("click", function () {
+  setReviewed(activePack().id, !reviewedDateOf(activePack().id));
+});
 function renderWordList() {
   var words = activePack().words;
   $("wordList").innerHTML = words.length ? words.map(function (w) {
@@ -797,9 +884,23 @@ function renderResult() {
           '<div class="meaning">' + esc(w.meaningZh) + "</div></div>";
       }).join("")
     : "<p>全問正解です。すばらしい！</p>";
+  var pack = activePack();
+  var reviewed = reviewedDateOf(pack.id);
   $("testBody").innerHTML =
     '<div class="score">' + score + " / " + questions.length + " 点</div>" + wrongHtml +
+    '<div class="btn-row"><button type="button" id="markReviewedBtn"' +
+    (reviewed ? " disabled" : "") + ">" +
+    (reviewed
+      ? "✓ 復習済みです（" + formatReviewedDate(reviewed) + "）"
+      : "このパックを復習済みにする") +
+    "</button></div>" +
     '<div class="btn-row"><button type="button" id="retryBtn" class="primary">もう一度テスト</button></div>';
+  if (!reviewed) {
+    $("markReviewedBtn").addEventListener("click", function () {
+      setReviewed(pack.id, true);
+      renderResult();
+    });
+  }
   $("retryBtn").addEventListener("click", startTest);
 }
 
@@ -944,6 +1045,7 @@ $("deletePackBtn").addEventListener("click", function () {
   if (!window.confirm("パック「" + pack.name + "」（" + pack.words.length +
       "語）を削除しますか？")) return;
   packsData.packs = packsData.packs.filter(function (p) { return p.id !== pack.id; });
+  if (packsData.reviewed) delete packsData.reviewed[pack.id];
   packsData.activePackId = packsData.packs[0].id;
   clearWordForm();
   refreshAll();
@@ -994,7 +1096,7 @@ $("importFile").addEventListener("change", function () {
 });
 $("resetBtn").addEventListener("click", function () {
   if (!window.confirm("パックを初期データ（サンプル第1課・第2課）に戻しますか？" +
-      "編集した内容は消えます。弱点・練習の記録は残ります。")) return;
+      "編集した内容と復習済みの記録は消えます。弱点・練習の記録は残ります。")) return;
   packsData = defaultPacksData();
   clearWordForm();
   refreshAll();
