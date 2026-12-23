@@ -616,30 +616,67 @@ function selectTargets(words, count, state) {
   }
   return picked;
 }
-/* 10問生成。読み選択・意味選択・例文穴埋めを混ぜる。
+/* 1問生成。読み選択・意味選択・例文穴埋めの3形式。
+   誤答候補は常に出題対象ではなくパック全体（words）から取るので、
+   再テストの対象が1〜3語でも選択肢4つを作れる。
    例文に単語が含まれない語は穴埋めにせず意味選択に回す。 */
-function buildQuestions(words, count, state) {
-  var types = ["reading", "meaning", "cloze"];
-  var targets = selectTargets(words, count, state);
-  return targets.map(function (item, i) {
-    var type = types[i % types.length];
-    if (type === "cloze" && plainText(item.example).indexOf(item.word) === -1) {
-      type = "meaning";
-    }
-    if (type === "reading") {
-      return { type: type, item: item,
-        prompt: "「" + item.word + "」の読み方は？",
-        options: makeOptions(words, item, "reading"), answer: item.reading };
-    }
-    if (type === "meaning") {
-      return { type: type, item: item,
-        prompt: "「" + item.word + "（" + item.reading + "）」の意味は？",
-        options: makeOptions(words, item, "meaningZh"), answer: item.meaningZh };
-    }
+function buildQuestion(words, item, type) {
+  if (type === "cloze" && plainText(item.example).indexOf(item.word) === -1) {
+    type = "meaning";
+  }
+  if (type === "reading") {
     return { type: type, item: item,
-      prompt: plainText(item.example).replace(item.word, "＿＿＿＿"),
-      options: makeOptions(words, item, "word", resolveConfusableIds(item, words)), answer: item.word };
+      prompt: "「" + item.word + "」の読み方は？",
+      options: makeOptions(words, item, "reading"), answer: item.reading };
+  }
+  if (type === "meaning") {
+    return { type: type, item: item,
+      prompt: "「" + item.word + "（" + item.reading + "）」の意味は？",
+      options: makeOptions(words, item, "meaningZh"), answer: item.meaningZh };
+  }
+  return { type: type, item: item,
+    prompt: plainText(item.example).replace(item.word, "＿＿＿＿"),
+    options: makeOptions(words, item, "word", resolveConfusableIds(item, words)), answer: item.word };
+}
+var QUESTION_TYPES = ["reading", "meaning", "cloze"];
+function buildQuestionsFromTargets(words, targets, typeOffset) {
+  var offset = typeOffset || 0;
+  return targets.map(function (item, i) {
+    return buildQuestion(words, item,
+      QUESTION_TYPES[(i + offset) % QUESTION_TYPES.length]);
   });
+}
+/* 通常テスト：弱点が出やすくなるよう重み付きで対象を選んで10問生成。 */
+function buildQuestions(words, count, state) {
+  return buildQuestionsFromTargets(words, selectTargets(words, count, state), 0);
+}
+/* 再テスト：間違えた単語だけを出題する（重複は除き、順番は混ぜる）。
+   パックに無い単語（削除済み等）は除く。形式の開始位置をずらすことで、
+   1語だけの再テストでも毎回同じ形式にならない。 */
+function buildRetryQuestions(words, wrongWords) {
+  var byId = {};
+  words.forEach(function (w) { byId[w.id] = w; });
+  var seen = {}, targets = [];
+  (wrongWords || []).forEach(function (w) {
+    if (w && byId[w.id] && !seen[w.id]) {
+      seen[w.id] = true;
+      targets.push(byId[w.id]);
+    }
+  });
+  var offset = Math.floor(Math.random() * QUESTION_TYPES.length);
+  return buildQuestionsFromTargets(words, shuffle(targets), offset);
+}
+/* テストの正誤を弱点記録へ反映する（通常テスト・再テスト共通）。
+   正解したら弱点を1つ減らし（0未満にはしない）、
+   間違えたら弱点を1つ増やす。 */
+function recordTestAnswer(state, item, ok) {
+  if (!state.weak) state.weak = {};
+  if (ok) {
+    if ((state.weak[item.id] || 0) > 0) state.weak[item.id]--;
+  } else {
+    state.weak[item.id] = (state.weak[item.id] || 0) + 1;
+  }
+  return state;
 }
 /* ---------- 表示・音声の設定（検証） ---------- */
 var FONT_SIZES = ["normal", "large", "xlarge"];
@@ -1005,8 +1042,20 @@ $("stillBtn").addEventListener("click", function () { recordPractice(false); });
 
 /* ---------- 簡易テスト ---------- */
 var questions = [], qIndex = 0, score = 0, wrongWords = [], answered = false;
+var isRetryTest = false;
 function startTest() {
+  isRetryTest = false;
   questions = buildQuestions(activePack().words, 10, state);
+  qIndex = 0; score = 0; wrongWords = [];
+  renderQuestion();
+}
+/* 間違えた単語だけの再テスト。結果画面の wrongWords を引き継ぐ。
+   再テストで再び間違えた単語は wrongWords に入り直すので、何度でも繰り返せる。 */
+function startRetryTest() {
+  var targets = wrongWords.slice();
+  if (!targets.length) { startTest(); return; }
+  isRetryTest = true;
+  questions = buildRetryQuestions(activePack().words, targets);
   qIndex = 0; score = 0; wrongWords = [];
   renderQuestion();
 }
@@ -1021,7 +1070,8 @@ function renderQuestion() {
   if (qIndex >= questions.length) { renderResult(); return; }
   var q = questions[qIndex];
   $("testBody").innerHTML =
-    '<p class="progress">' + (qIndex + 1) + " / " + questions.length + "問</p>" +
+    '<p class="progress">' + (isRetryTest ? "再テスト " : "") +
+    (qIndex + 1) + " / " + questions.length + "問</p>" +
     '<div class="question">' + esc(q.prompt) + "</div>" +
     '<div class="options">' + q.options.map(function (opt) {
       return '<button type="button" data-opt="' + esc(opt) + '">' + esc(opt) + "</button>";
@@ -1046,11 +1096,10 @@ function answer(btn) {
   });
   if (ok) {
     score++;
-    if (state.weak[q.item.id] > 0) state.weak[q.item.id]--;
   } else {
     wrongWords.push(q.item);
-    state.weak[q.item.id] = (state.weak[q.item.id] || 0) + 1;
   }
+  recordTestAnswer(state, q.item, ok);
   saveState();
   $("feedback").innerHTML = (ok
     ? '<span class="ok">正解です！</span> '
@@ -1066,7 +1115,9 @@ function answer(btn) {
 }
 function renderResult() {
   var wrongHtml = wrongWords.length
-    ? "<p>間違えた単語（次回の復習で出やすくなります）：</p>" +
+    ? "<p>" + (isRetryTest
+        ? "まだ間違えた単語（もう一度テストできます）："
+        : "間違えた単語（次回の復習で出やすくなります）：") + "</p>" +
       wrongWords.map(function (w) {
         return '<div class="word-card"><span class="word">' + esc(w.word) + "</span>" +
           '<span class="reading">' + esc(w.reading) + "</span>" +
@@ -1074,23 +1125,35 @@ function renderResult() {
           '<div class="speak-row"><button type="button" class="speak-btn" ' +
           'data-speak-answer="' + esc(w.id) + '">単語と例文を聞く</button></div></div>';
       }).join("")
-    : "<p>全問正解です。すばらしい！</p>";
+    : (isRetryTest
+        ? "<p>全問正解です。間違えた単語を全部覚え直せました！</p>"
+        : "<p>全問正解です。すばらしい！</p>");
   var pack = activePack();
   var reviewed = reviewedDateOf(pack.id);
+  var retryWrongHtml = wrongWords.length
+    ? '<div class="btn-row"><button type="button" id="retryWrongBtn" class="primary">' +
+      "間違えた単語だけ、もう一度テストする（" + wrongWords.length + "語）</button></div>"
+    : "";
   $("testBody").innerHTML =
-    '<div class="score">' + score + " / " + questions.length + " 点</div>" + wrongHtml +
+    '<div class="score">' + (isRetryTest ? "再テスト " : "") +
+    score + " / " + questions.length + " 点</div>" + wrongHtml + retryWrongHtml +
     '<div class="btn-row"><button type="button" id="markReviewedBtn"' +
     (reviewed ? " disabled" : "") + ">" +
     (reviewed
       ? "✓ 復習済みです（" + formatReviewedDate(reviewed) + "）"
       : "このパックを復習済みにする") +
     "</button></div>" +
-    '<div class="btn-row"><button type="button" id="retryBtn" class="primary">もう一度テスト</button></div>';
+    '<div class="btn-row"><button type="button" id="retryBtn"' +
+    (wrongWords.length ? "" : ' class="primary"') +
+    ">新しいテストを始める</button></div>";
   if (!reviewed) {
     $("markReviewedBtn").addEventListener("click", function () {
       setReviewed(pack.id, true);
       renderResult();
     });
+  }
+  if (wrongWords.length) {
+    $("retryWrongBtn").addEventListener("click", startRetryTest);
   }
   $("retryBtn").addEventListener("click", startTest);
   updateSpeechUI();
